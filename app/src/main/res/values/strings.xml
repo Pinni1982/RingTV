@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">RingView TV</string>
+    <string name="nav_cameras">Cameras</string>
+    <string name="nav_events">Events</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_refresh">Refresh cameras</string>
+    <string name="cd_add_stream">Add stream URL</string>
+    <string name="cd_toggle_layout">Toggle grid layout</string>
+    <string name="cd_mute">Mute audio</string>
+    <string name="cd_unmute">Unmute audio</string>
+    <string name="cd_aspect_ratio">Change video aspect ratio</string>
+    <string name="cd_floodlight">Toggle floodlight</string>
+    <string name="cd_siren">Trigger siren</string>
+    <string name="cd_prev_camera">Previous camera</string>
+    <string name="cd_next_camera">Next camera</string>
+    <string name="cd_hero_banner">Smart home twilight perimeter illustration</string>
+    <string name="cd_camera_standby">Camera standby backdrop</string>
+</resources>

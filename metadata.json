@@ -1,0 +1,6 @@
+{
+  "name": "RingView TV",
+  "description": "An Android TV-compatible security camera viewer for Ring accounts and RTSP/HLS bridge streams with D-pad navigation, multi-cam grid, event playback, and device controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

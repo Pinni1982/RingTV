@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Allow local LAN camera bridge streams (go2rtc, ring-mqtt, Scrypted HLS/HTTP) -->
+    <base-config cleartextTrafficPermitted="true" />
+    <!-- Strictly enforce HTTPS for Ring authentication and API endpoints -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">ring.com</domain>
+        <domain includeSubdomains="true">oauth.ring.com</domain>
+        <domain includeSubdomains="true">api.ring.com</domain>
+    </domain-config>
+</network-security-config>
