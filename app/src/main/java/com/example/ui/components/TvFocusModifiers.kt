@@ -6,13 +6,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,21 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.SecurityBlueBright
 import com.example.ui.theme.SlateBorder
 
 /**
- * Provides crisp Android TV D-pad focus highlight, spring scale elevation, and remote select handling
- * while remaining equally responsive to touch and mouse interaction.
+ * Provides crisp Android TV D-pad focus highlight, spring scale elevation, and single-target
+ * remote/touch selection across Android 11, 12, and newer devices without duplicate focus nodes.
  */
 fun Modifier.tvFocusScale(
     isFocused: Boolean,
@@ -78,22 +72,11 @@ fun TvSelectableSurface(
         modifier = modifier
             .then(if (testTag != null) Modifier.semantics { this.testTag = testTag } else Modifier)
             .tvFocusScale(isFocused = isFocused, focusedScale = focusedScale)
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp &&
-                    (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
-                ) {
-                    onClick()
-                    true
-                } else {
-                    false
-                }
-            }
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(color = SecurityBlueBright.copy(alpha = 0.28f)),
                 onClick = onClick,
-            )
-            .focusable(interactionSource = interactionSource),
+            ),
         shape = shape,
         color = containerColor,
         border = BorderStroke(

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,19 +9,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.example.R
 import com.example.data.model.StreamProtocol
 
 enum class VideoResizeMode(val label: String, val mode: Int) {
@@ -47,13 +53,20 @@ fun VideoPlayerSurface(
     forceRtspTcp: Boolean = true,
     resizeMode: VideoResizeMode = VideoResizeMode.FIT,
     showNativeController: Boolean = false,
+    useTextureView: Boolean = false,
     reconnectKey: Int = 0,
     onStatusChanged: (VideoPlaybackStatus) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     val exoPlayer = remember(context) {
-        ExoPlayer.Builder(context)
+        // Enable software/fallback codecs for broader H.264 compatibility on Android 11/12 TV boxes
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
+
+        ExoPlayer.Builder(context, renderersFactory)
             .build()
             .apply {
                 playWhenReady = true
@@ -102,7 +115,7 @@ fun VideoPlayerSurface(
         exoPlayer.playWhenReady = true
     }
 
-    DisposableEffect(exoPlayer) {
+    DisposableEffect(exoPlayer, lifecycleOwner) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val status = when (playbackState) {
@@ -132,13 +145,32 @@ fun VideoPlayerSurface(
                     PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
                     PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
                         "Unsupported stream format. Use H.264 RTSP, HLS (.m3u8), or MP4."
+                    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                    PlaybackException.ERROR_CODE_DECODING_FAILED ->
+                        "Video decoder error on this device. Try switching the stream to H.264 HLS."
                     else -> error.localizedMessage ?: "Playback failed. Tap Retry to reconnect."
                 }
                 onStatusChanged(VideoPlaybackStatus.Error(friendly))
             }
         }
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    exoPlayer.playWhenReady = false
+                    exoPlayer.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (exoPlayer.playbackState != Player.STATE_IDLE) {
+                        exoPlayer.playWhenReady = true
+                    }
+                }
+                else -> Unit
+            }
+        }
         exoPlayer.addListener(listener)
+        lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
             exoPlayer.removeListener(listener)
             exoPlayer.release()
         }
@@ -146,12 +178,18 @@ fun VideoPlayerSurface(
 
     AndroidView(
         factory = { ctx ->
-            PlayerView(ctx).apply {
+            val playerView = if (useTextureView) {
+                LayoutInflater.from(ctx).inflate(R.layout.view_player_texture, null, false) as PlayerView
+            } else {
+                PlayerView(ctx)
+            }
+            playerView.apply {
                 player = exoPlayer
                 useController = showNativeController
                 this.resizeMode = resizeMode.mode
                 controllerAutoShow = showNativeController
                 setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                keepScreenOn = false
             }
         },
         update = { view ->

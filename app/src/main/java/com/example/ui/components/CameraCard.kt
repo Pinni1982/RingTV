@@ -121,6 +121,7 @@ fun CameraCard(
                     forceRtspTcp = forceRtspTcp,
                     resizeMode = VideoResizeMode.ZOOM,
                     showNativeController = false,
+                    useTextureView = true,
                     onStatusChanged = { liveStatus = it },
                     modifier = Modifier.fillMaxSize(),
                 )
